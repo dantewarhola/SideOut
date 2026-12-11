@@ -707,6 +707,21 @@ def main():
                     gcmap[str(r_["id"])] = r_
                 except Exception:
                     pass
+        bracket = []
+        for c in contests:
+            if not (c.get("isChampionship") and c.get("bracketId")):
+                continue
+            bracket.append({"b": c["bracketId"], "id": c["contestId"], "st": c.get("gameState"),
+                            "t": c.get("startTimeEpoch") if c.get("hasStartTime") else None, "d": c.get("startDate"),
+                            "tv": c.get("broadcasterName") or "", "rd": c.get("roundDescription") or "",
+                            "tm": [{"id": tm.get("seoname"), "n": tm.get("nameShort"), "seed": tm.get("seed"),
+                                    "home": bool(tm.get("isHome")), "w": bool(tm.get("isWinner"))} for tm in c.get("teams") or []]})
+        # keep one entry per bracket slot (the final one, else the latest)
+        bslot = {}
+        for e in sorted(bracket, key=lambda e: (e["st"] == "F", e["t"] or 0)):
+            bslot[e["b"]] = e
+        with open(os.path.join(odir, "bracket.json"), "w") as f:
+            json.dump(sorted(bslot.values(), key=lambda e: e["b"]), f, separators=(",", ":"))
         contests = [c for c in contests if c.get("gameState") == "F"]
         contests.sort(key=lambda c: (c.get("startTimeEpoch") or 0, c["contestId"]))
         teams = {}

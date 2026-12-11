@@ -127,6 +127,11 @@ def main():
             for c in json.load(open(cpath)):
                 contests[c["contestId"]] = c
             days = days[-recent:]
+        # also look ahead for scheduled games (NCAA tournament bracket)
+        today = dt.date.today()
+        ahead = [today + dt.timedelta(days=k) for k in range(1, 11)
+                 if today + dt.timedelta(days=k) <= dt.date(season, 12, 24)]
+        days = days + ahead
         with ThreadPoolExecutor(6) as ex:
             res = list(ex.map(lambda d: contests_for(season, d), days))
         for lst in res:

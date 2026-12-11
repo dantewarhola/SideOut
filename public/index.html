@@ -169,6 +169,13 @@ button.btn{cursor:pointer;font-weight:700}button.btn:focus-visible,select:focus-
 .h2hs{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:2px solid var(--line);margin-bottom:4px}.h2hs>div{display:flex;align-items:center;gap:6px;font-weight:700;min-width:0;flex:1}.h2hs>div.r{justify-content:flex-end}.h2hs .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.h2hs .badge{flex:none}.h2hs b{font:900 italic 28px "Roboto Condensed";margin:0 4px}
 .copied{font-size:12px;color:#9fe3b5;margin-left:4px}
 @media(max-width:700px){.cmphead>div{flex-direction:column!important;text-align:center!important;font-size:17px;padding:12px 8px;gap:8px}.cmphead .bigbadge{width:56px;height:56px}.cmphead .bigbadge.haslogo{padding:8px}.cmp .row{grid-template-columns:52px 1fr 92px 1fr 52px;gap:6px}.sbgrid{grid-template-columns:1fr}}
+.bigbadge.photo{padding:0;overflow:hidden;background:#fff;border-color:rgba(255,255,255,.9);width:96px;height:96px}.bigbadge.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.jno{font:900 italic .62em "Roboto Condensed";opacity:.8;margin-left:12px;vertical-align:.1em;white-space:nowrap}
+.teamband .sub .badge{background:#fff;border-radius:50%;padding:2px;vertical-align:-4px}
+.bm.up{border-style:dashed;border-color:var(--acc)}.bm .when{font:700 11px "Roboto Condensed";text-transform:uppercase;color:var(--acc);padding:2px 8px 0;height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bm.up{height:auto}.bm.tbdbox{opacity:.75;background:var(--panel2)}.bm .seed{font:700 11px "Roboto Condensed";color:var(--mute);margin-right:5px}
+.gc .tm .sc.pct{font-size:clamp(30px,4.4vw,46px)}
+.leaders .lr.pw{grid-template-columns:minmax(0,1fr) 92px}.leaders .lr.pw .lab2{order:0}
 .badge.sm{width:18px;height:18px;font-size:8px;margin-right:6px;vertical-align:-4px}
 .eyebrow{font:800 13px "Roboto Condensed";text-transform:uppercase;letter-spacing:.8px;color:var(--acc);margin-bottom:4px}
 .teamband .row1{display:flex;align-items:center;gap:18px}
@@ -187,7 +194,7 @@ button.btn{cursor:pointer;font-weight:700}button.btn:focus-visible,select:focus-
 </head>
 <body>
 <header>
-  <a class="brand" href="#top-2025"><svg width="30" height="30" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="#fff" stroke="#ff4f1f" stroke-width="2.2"/><path d="M13 1.5c4 5 4 18 0 23M2 11c6 2 16 1 22-4M3 18c7-3 15-2 20 1" fill="none" stroke="#15171a" stroke-width="1.7"/></svg><b>SIDE<span>OUT</span></b><small>D1 women's<br>volleyball</small></a>
+  <a class="brand" href="#top-2026"><svg width="30" height="30" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="#fff" stroke="#ff4f1f" stroke-width="2.2"/><path d="M13 1.5c4 5 4 18 0 23M2 11c6 2 16 1 22-4M3 18c7-3 15-2 20 1" fill="none" stroke="#15171a" stroke-width="1.7"/></svg><b>SIDE<span>OUT</span></b><small>D1 women's<br>volleyball</small></a>
   <nav id="nav"><a data-v="top">Rankings</a><a data-v="matches">Scores</a><a data-v="bracket">Bracket</a><a data-v="leaders">Stats</a><a data-v="compare">Compare</a></nav>
   <div class="seg" id="seasonSeg"><button data-s="2025">2025</button><button data-s="2026">2026</button></div>
   <input id="q" type="search" placeholder="Search teams or players" autocomplete="off" aria-label="Search teams or players">
@@ -203,7 +210,7 @@ const hp=(k,e,ta)=>ta?((k-e)/ta).toFixed(3).replace(/^0/,'').replace(/^-0/,'-'):
 const per=(x,s)=>s?(x/s).toFixed(2):'–';
 const pctf=x=>isFinite(x)?(x*100).toFixed(1)+'%':'–';
 const norm=s=>String(s||'').normalize('NFKD').replace(/[^\w]/g,'').toLowerCase();
-const CACHE={};let S=null,SEASON=2025;
+const CACHE={};let S=null,SEASON=2026;
 const TYPES={K:['Kill','#1f8a5b'],B:['Block','#2f6fdb'],SA:['Ace','#e0a100'],AE:['Attack error','#c2413b'],SE:['Service error','#8a5cc2'],BS:['Bad set','#7a7a7a'],BHE:['Ball handling error','#7a7a7a'],BE:['Blocking error','#7a7a7a'],RE:['Reception error','#7a7a7a'],O:['Point','#7a7a7a']};
 
 async function getJSON(url,onProg){
@@ -225,6 +232,7 @@ async function season(y,quiet){
   CACHE[y]=d;return d;
 }
 async function shard(y,id){const k=`m${y}-${id%60}`;if(!CACHE[k])CACHE[k]=await getJSON(`data/${y}/m/${id%60}.json`);return CACHE[k][id]}
+async function photo(y,i){const k=`ph${y}-${i%40}`;try{if(!CACHE[k])CACHE[k]=await getJSON(`data/${y}/ph/${i%40}.json`);return CACHE[k][i]||null}catch(e){return null}}
 async function pgames(y){const k='pg'+y;if(!CACHE[k])CACHE[k]=await getJSON(`data/${y}/pgames.json`);return CACHE[k]}
 
 const tname=id=>S.T[id]?.n||id;
@@ -244,7 +252,7 @@ const favBtn=id=>`<button class="favbtn${isFav(id)?' on':''}" data-fav="${esc(id
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fav]');if(!b)return;e.preventDefault();toggleFav(b.dataset.fav);document.querySelectorAll(`[data-fav="${CSS.escape(b.dataset.fav)}"]`).forEach(x=>{x.outerHTML=favBtn(b.dataset.fav)})});
 const ymd=d=>d.slice(6)+d.slice(0,2)+d.slice(3,5);
 function ticker(){const el=$('#ticker');if(!el||!S)return;
-  const top=new Set(S.top.map(t=>t.id));const fr=id=>S.T[id]?.rk<=25?S.T[id].rk:null;const ms=S.matches.filter(m=>top.has(m.h)||top.has(m.a)).map(matchRow).sort((a,b)=>b.d.localeCompare(a.d)||Math.min(fr(a.m.h)||99,fr(a.m.a)||99)-Math.min(fr(b.m.h)||99,fr(b.m.a)||99)).slice(0,24).map(r=>r.m);
+  const top=new Set(S.top.map(t=>t.id));const fr=id=>S.T[id]?.rk&&S.T[id].rk<=25?S.T[id].rk:null;const ms=S.matches.filter(m=>top.has(m.h)||top.has(m.a)).map(matchRow).sort((a,b)=>b.d.localeCompare(a.d)||Math.min(fr(a.m.h)||99,fr(a.m.a)||99)-Math.min(fr(b.m.h)||99,fr(b.m.a)||99)).slice(0,24).map(r=>r.m);
   const row=(id,rk,sc,lose)=>`<div class="row${lose?' lose':''}"><span class="n"><span class="r">${rk||''}</span>${badge(id,'badge sm')}${esc(tname(id))}</span><b>${sc}</b></div>`;
   const tk=m=>`<a class="tk" href="#match-${SEASON}-${m.id}"><div class="st"><span>Final${m.sc.length===5?' · 5 sets':''}</span><span>${esc(fmtD(m.d))}</span></div>${row(m.a,fr(m.a),m.as,m.as<m.hs)}${row(m.h,fr(m.h),m.hs,m.hs<m.as)}</a>`;
   const fav=[...FAVS].map(id=>S.matches.filter(m=>m.h===id||m.a===id).sort((a,b)=>ymd(b.d).localeCompare(ymd(a.d)))[0]).filter(Boolean);
@@ -400,12 +408,13 @@ function viewTeam(id){
 // ---------- Player ----------
 async function viewPlayer(i){
   const p=S.P[i];if(!p)return notFound();const t=S.T[p.t]||{};
-  $('#view').innerHTML=`<div class="teamband" style="background:linear-gradient(110deg,${esc(t.col||'#333')} 0%,${esc(t.col||'#333')} 45%,#15171a 100%);color:${ink(t.col||'#333')}"><div class="row1"><div class="bigbadge">${p.no!=null?'#'+esc(p.no):esc(p.pos)}</div><div><div class="sub">${esc(p.pos||'Player')} · <a href="#team-${SEASON}-${esc(p.t)}" style="color:inherit;text-decoration:underline">${esc(tname(p.t))}</a> · ${SEASON}</div><h1 style="color:inherit">${esc(p.n)}</h1></div></div>
+  $('#view').innerHTML=`<div class="teamband" style="background:linear-gradient(110deg,${esc(t.col||'#333')} 0%,${esc(t.col||'#333')} 45%,#15171a 100%);color:${ink(t.col||'#333')}"><div class="row1"><div class="bigbadge" id="pphoto">${p.no!=null?'#'+esc(p.no):esc(p.pos)}</div><div><div class="sub">${badge(p.t,'badge sm')}<a href="#team-${SEASON}-${esc(p.t)}" style="color:inherit;text-decoration:underline">${esc(tname(p.t))}</a> · ${esc(p.pos||'Player')} · ${SEASON}</div><h1 style="color:inherit">${esc(p.n)}${p.no!=null?`<span class="jno">#${esc(p.no)}</span>`:''}</h1></div></div>
   <div class="stat"><div class="big">${hp(p.k,p.e,p.ta)}</div><span>hitting %</span><div class="bandbtns"><a class="favbtn" href="#compare-${SEASON}-p~${p.i}~">⇄ Compare</a></div></div></div>
   <div class="kpis"><div class="kpi"><b>${p.k}</b><span>kills (${per(p.k,p.sp)}/set)</span></div><div class="kpi"><b>${hp(p.k,p.e,p.ta)}</b><span>hitting % on ${p.ta} attempts</span></div>
   <div class="kpi"><b>${p.a}</b><span>assists</span></div><div class="kpi"><b>${p.sa}</b><span>aces, ${p.se} service errors</span></div><div class="kpi"><b>${blk(p)}</b><span>blocks (${p.bs} solo, ${p.ba} assist)</span></div><div class="kpi"><b>${p.d}</b><span>digs</span></div><div class="kpi"><b>${p.sp}</b><span>sets in ${p.gp} matches</span></div></div>
   <div class="card"><h3>Match by match</h3><div class="fig" id="pgc"></div><div class="legend"><span><i style="background:${esc(t.col||'#888')}"></i>Kills</span><span><i style="background:var(--acc)"></i>Hitting % (right scale)</span></div></div>
   <h2>Game log</h2><div class="card" id="pgl"><div class="loading">Loading…</div></div>`;
+  photo(SEASON,i).then(u=>{const el=$('#pphoto');if(u&&el){el.classList.add('photo');el.innerHTML=`<img src="${u}" alt="${esc(p.n)}">`}});
   const pg=(await pgames(SEASON))[i]||[];
   // [mi, sp,k,e,ta,a,sa,se,d,bs,ba,re,pts,sv,ra,be,bhe]
   const rows=pg.map(g=>{const m=S.matches[g[0]];const opp=m.h===p.t?m.a:m.h;const me=m.h===p.t?0:1;return{m,opp,won:me===0?m.hs>m.as:m.as>m.hs,sp:g[1],k:g[2],e:g[3],ta:g[4],a:g[5],sa:g[6],se:g[7],d:g[8],bs:g[9],ba:g[10],pts:g[12]}});
@@ -650,31 +659,73 @@ async function viewMatch(id,s0,r0){
 // ---------- Bracket ----------
 const ROUNDS=['First Round','Second Round','Third Round','Quarterfinals','Semifinals','Championship'];
 const RLAB=['First round','Second round','Regional semifinals','Regional finals','National semifinals','Championship'];
-function viewBracket(){
-  const ms=S.matches.filter(m=>ROUNDS.includes(m.rd));
-  $('#view').innerHTML=head(`${SEASON} season · NCAA tournament`,'Bracket',ms.length?'Every NCAA tournament match, drawn as a bracket. Click any match for its game center. Rounds still to be played fill in after the hourly update.':'')+`<div class="bracket" id="br"></div>`;
-  if(!ms.length){$('#br').innerHTML='<p style="padding:20px" class="muted">No NCAA tournament matches in this season\'s data yet.</p>';return}
-  const R=ROUNDS.map(r=>ms.filter(m=>m.rd===r));const win=m=>m.hs>m.as?m.h:m.a;
-  const kids=(m,k)=>k?R[k-1].filter(c=>c.h&&[m.h,m.a].includes(win(c))):[];
-  const parent=new Map();R.forEach((row,k)=>row.forEach(m=>kids(m,k).forEach(c=>parent.set(c.id,m))));
-  const roots=[];for(let k=R.length-1;k>=0;k--)R[k].forEach(m=>{if(!parent.has(m.id))roots.push([m,k])});
-  const Y={},BH=62,top=36;let leaf=0;
-  const place=(m,k)=>{const c=kids(m,k).sort((a,b)=>(win(a)===m.a?-1:1));c.forEach(x=>place(x,k-1));
-    if(c.length){const ys=c.map(x=>Y[x.id]);Y[m.id]=c.length===2?(ys[0]+ys[1])/2:ys[0]+(win(c[0])===m.a?BH*.5:-BH*.5)*0}else{Y[m.id]=top+leaf*BH;leaf+=k?Math.pow(2,k):1}};
-  roots.forEach(([m,k])=>place(m,k));
-  const used=R.map((row,k)=>row.length?k:-1).filter(k=>k>=0);const nCol=Math.max(...used)+1;const CW=250;
-  const H=Math.max(...Object.values(Y))+BH+10,W=nCol*CW+20;
-  let lines='';R.forEach((row,k)=>row.forEach(m=>{kids(m,k).forEach(c=>{const x1=10+(k-1)*CW+210,y1=Y[c.id]+26,x2=10+k*CW,y2=Y[m.id]+26,xm=(x1+x2)/2;lines+=`<path d="M${x1},${y1}H${xm}V${y2}H${x2}" fill="none" stroke="var(--line)" stroke-width="2"/>`})}));
-  const fr=id=>S.T[id]?.rk<=25?S.T[id].rk:'';
-  const box=(m,k)=>{const w=win(m);const r=(id,sc)=>`<div class="br${id===w?'':' lose'}">${badge(id)}<span class="nm">${fr(id)?`<span class="muted small">${fr(id)}</span> `:''}${esc(tname(id))}</span><b>${sc}</b></div>`;
-    return `<a class="bm" href="#match-${SEASON}-${m.id}" style="left:${10+k*CW}px;top:${Y[m.id]}px" title="${esc(fmtD(m.d))}">${r(m.a,m.as)}${r(m.h,m.hs)}</a>`};
-  const champ=R[5][0];
-  $('#br').innerHTML=`<div style="position:relative;width:${W}px;height:${H}px">${RLAB.slice(0,nCol).map((l,k)=>`<div class="bhead" style="left:${10+k*CW}px">${l}</div>`).join('')}<svg width="${W}" height="${H}" style="position:absolute;inset:0">${lines}</svg>${R.map((row,k)=>row.map(m=>box(m,k)).join('')).join('')}
-  ${champ?`<div style="position:absolute;left:${10+5*CW}px;top:${Y[champ.id]+66}px;width:210px;text-align:center"><div class="eyebrow">National champion</div>${badge(win(champ),'bigbadge')}<div style="font:800 20px 'Roboto Condensed';margin-top:6px">${esc(tname(win(champ)))}</div></div>`:''}</div>`;
-  const bigb=$('#br .bigbadge');if(bigb){bigb.style.margin='6px auto 0'}
+async function bracketData(){const k='br'+SEASON;if(!CACHE[k]){try{CACHE[k]=await getJSON(`data/${SEASON}/bracket.json`)}catch(e){CACHE[k]=[]}}return CACHE[k]}
+const fmtT=e=>{if(!e.t)return e.d?fmtD(e.d)+' · TBA':'TBA';const d=new Date(e.t*1000);return d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+async function viewBracket(){
+  const B=await bracketData();const by={};B.forEach(e=>by[e.b]=e);
+  $('#view').innerHTML=head(`${SEASON} season · NCAA tournament`,'Bracket',B.length?'The NCAA tournament from the first round to the title. Click a finished match for its game center, or an upcoming one for a match preview. Times are shown in your time zone and results fill in hourly.':'')+`<div class="bracket" id="br"></div>`;
+  if(!B.length){$('#br').innerHTML='<p style="padding:20px" class="muted">No NCAA tournament matches in this season\'s data yet.</p>';return}
+  const BH=62,top=36,CW=250,N=[32,16,8,4,2,1];
+  const Y=(r,n)=>top+((n-1)*Math.pow(2,r-1)+(Math.pow(2,r-1)-1)/2)*BH;
+  const winOf=(r,n)=>{const e=by[r*100+n];if(!e||e.st!=='F')return null;const w=e.tm.find(t=>t.w);return w||null};
+  const fr=id=>S.T[id]?.rk&&S.T[id].rk<=25?S.T[id].rk:'';
+  const row=(tm,score,cls)=>tm?`<div class="br ${cls||''}">${badge(tm.id)}<span class="nm">${tm.seed?`<span class="seed">${tm.seed}</span>`:''}${esc(S.T[tm.id]?.n||tm.n||tm.id)}</span><b>${score??''}</b></div>`:`<div class="br tbd"><span class="badge" style="background:var(--line)"></span><span class="nm muted">TBD</span><b></b></div>`;
+  let boxes='',lines='';
+  for(let r=1;r<=6;r++)for(let n=1;n<=N[r-1];n++){
+    const e=by[r*100+n];const x=10+(r-1)*CW,y=Y(r,n);
+    if(r>1){[2*n-1,2*n].forEach(c=>{const y1=Y(r-1,c)+26,x1=10+(r-2)*CW+210,xm=x1+20;lines+=`<path d="M${x1},${y1}H${xm}V${y+26}H${x}" fill="none" stroke="var(--line)" stroke-width="2"/>`})}
+    if(e&&e.st==='F'){const m=S.M[e.id];const away=e.tm.find(t=>!t.home)||e.tm[1],home=e.tm.find(t=>t.home)||e.tm[0];
+      const sc=id=>m?(id===m.h?m.hs:m.as):'';
+      boxes+=`<a class="bm" href="#match-${SEASON}-${e.id}" style="left:${x}px;top:${y}px" title="${esc(fmtT(e))}">${row(away,sc(away.id),away.w?'':'lose')}${row(home,sc(home.id),home.w?'':'lose')}</a>`}
+    else if(e&&e.tm.length===2){const away=e.tm.find(t=>!t.home)||e.tm[1],home=e.tm.find(t=>t.home)||e.tm[0];
+      boxes+=`<a class="bm up" href="#preview-${SEASON}-${e.id}" style="left:${x}px;top:${y-9}px"><div class="when">${esc(fmtT(e))}${e.tv?' · '+esc(e.tv):''}</div>${row(away)}${row(home)}</a>`}
+    else{const a=r>1?winOf(r-1,2*n-1):null,b=r>1?winOf(r-1,2*n):null;
+      boxes+=`<div class="bm tbdbox" style="left:${x}px;top:${y}px">${row(a)}${row(b)}</div>`}
+  }
+  const f=by[601];const champ=f&&f.st==='F'?f.tm.find(t=>t.w):null;
+  const H=top+32*BH+20,W=6*CW+40;
+  $('#br').innerHTML=`<div style="position:relative;width:${W}px;height:${H}px">${RLAB.map((l,k)=>`<div class="bhead" style="left:${10+k*CW}px">${l}</div>`).join('')}<svg width="${W}" height="${H}" style="position:absolute;inset:0">${lines}</svg>${boxes}
+  ${champ?`<div style="position:absolute;left:${10+5*CW}px;top:${Y(6,1)+70}px;width:210px;text-align:center"><div class="eyebrow">National champion</div><div style="display:flex;justify-content:center;margin-top:6px">${badge(champ.id,'bigbadge')}</div><div style="font:800 20px 'Roboto Condensed';margin-top:6px">${esc(S.T[champ.id]?.n||champ.n)}</div></div>`:''}</div>`;
+}
+async function viewPreview(cid){
+  const B=await bracketData();const e=B.find(x=>String(x.id)===String(cid));
+  if(!e||e.tm.length<2)return notFound();
+  if(e.st==='F'&&S.M[e.id]){location.replace(`#match-${SEASON}-${e.id}`);return}
+  const home=e.tm.find(t=>t.home)||e.tm[0],away=e.tm.find(t=>!t.home)||e.tm[1];const h=home.id,a=away.id;
+  const ch=tcol(h);let ca=tcol(a);if(!contrastOK(ca,ch))ca=contrastOK(ch,'#3a4552')?'#3a4552':'#8a99a8';
+  const rec=id=>{const t=S.T[id];return t?`${t.s?.w||0}-${t.s?.l||0}`:''};
+  const {M}=wpModel(h,a);const ph=M(0,0);
+  const tm=(id,t,sd,c,r)=>`<div class="tm${r?' r':''}" style="background:linear-gradient(${r?'270deg':'90deg'},${esc(c)} 0%,${esc(c)} 55%,transparent 100%);color:${ink(c)}">${badge(id,'bigbadge')}<div><div class="meta">${t.seed?`<span class="rkn">Seed ${t.seed}</span> · `:''}${S.T[id]?.rk&&S.T[id].rk<=25?`No. ${S.T[id].rk} · `:''}${rec(id)}</div><div class="nm"><a href="#team-${SEASON}-${esc(id)}" style="color:inherit">${esc(tname(id))}</a></div></div><div class="sc pct">${Math.round((sd?1-ph:ph)*100)}%</div></div>`;
+  $('#view').innerHTML=`<div class="gc"><div class="top">${tm(a,away,1,ca,0)}<div class="mid">${esc(e.rd||'Upcoming')}<small>${esc(fmtT(e))}</small>${e.tv?`<span class="chip" style="margin-top:6px">${esc(e.tv)}</span>`:''}</div>${tm(h,home,0,ch,1)}</div></div>
+  <p class="note">Match preview. The percentages are Sideout's own estimate of each team's chance to win, from their season serving and side-out rates. This page turns into the full game center once the match is final.</p>
+  <h2>Tale of the tape</h2><div id="pcmp"></div>
+  <div class="grid2" style="margin-top:16px"><div><h2 style="margin-top:0">Players to watch: ${esc(tname(a))}</h2><div class="card" id="pwa"></div></div><div><h2 style="margin-top:0">Players to watch: ${esc(tname(h))}</h2><div class="card" id="pwh"></div></div></div>
+  <h2>Meetings this season</h2><div class="card" id="pmeet"></div>`;
+  cmpBlock($('#pcmp'),'t',a,h);
+  const pmh=$('#pcmp h2'),pmc=$('#cmpm');if(pmh)pmh.remove();if(pmc)pmc.remove();
+  const watch=(el,id)=>{const ps=S.P.filter(p=>p.t===id&&p.sp>=10);const best=(f)=>ps.slice().sort((x,y)=>f(y)-f(x))[0];
+    const items=[['Kills / set',p=>p.k/p.sp],['Assists / set',p=>p.a/p.sp],['Digs / set',p=>p.d/p.sp],['Blocks / set',p=>blk(p)/p.sp],['Aces / set',p=>p.sa/p.sp]];
+    el.innerHTML=`<div class="leaders">${items.map(([l,f])=>{const p=best(f);return p?`<div class="lr pw"><div class="pl"><span class="jersey" style="background:${esc(tcol(id))};color:${ink(tcol(id))}">${esc(p.no??'')}</span><span class="who"><span><a href="#player-${SEASON}-${p.i}">${esc(p.n)}</a></span><small>${esc(p.pos||'')} · ${p.sp} sets</small></span><span class="v">${f(p).toFixed(2)}</span></div><div class="lab2">${l}</div></div>`:''}).join('')}</div>`};
+  watch($('#pwa'),a);watch($('#pwh'),h);
+  const mt=S.matches.filter(m=>(m.h===a&&m.a===h)||(m.h===h&&m.a===a)).map(matchRow);
+  if(mt.length)table($('#pmeet'),matchCols(),mt,{sort:0,dir:1,href:r=>`#match-${SEASON}-${r.m.id}`});else $('#pmeet').innerHTML='<p class="note" style="margin:0">These teams have not played each other this season.</p>';
 }
 
 // ---------- Compare ----------
+function cmpBlock(out,mode,a0,b0){
+  let rows,ha,hb,ca,cb;
+  if(mode==='t'){const A=teamRow(S.T[a0]),B=teamRow(S.T[b0]);const ra=rates(a0),rb=rates(b0);const sa=S.T[a0].s,sb=S.T[b0].s;const sets=x=>(x.sw||0)+(x.sl||0)||1;
+    rows=[['Win %',A.wp,B.wp,1,v=>pctf(v)],['Hitting %',A.hit,B.hit,1,v=>hp(v*1000,0,1000)],['Opp hitting %',A.ohit,B.ohit,-1,v=>hp(v*1000,0,1000)],['Kills / set',A.ks,B.ks,1,v=>v.toFixed(2)],['Assists / set',sa.a/sets(sa),sb.a/sets(sb),1,v=>v.toFixed(2)],['Aces / set',A.as,B.as,1,v=>v.toFixed(2)],['Serve errors / set',sa.se/sets(sa),sb.se/sets(sb),-1,v=>v.toFixed(2)],['Blocks / set',A.bs,B.bs,1,v=>v.toFixed(2)],['Digs / set',A.ds,B.ds,1,v=>v.toFixed(2)],['Reception errors / set',(sa.re||0)/sets(sa),(sb.re||0)/sets(sb),-1,v=>v.toFixed(2)],['Points won',A.pp,B.pp,1,v=>pctf(v)],['Serving: points won',ra.S,rb.S,1,v=>pctf(v)],['Side-out %',ra.O,rb.O,1,v=>pctf(v)]];
+    ca=tcol(a0);cb=tcol(b0);ha=`${badge(a0,'bigbadge')}<div><a href="#team-${SEASON}-${esc(a0)}" style="color:inherit">${esc(tname(a0))}</a><div class="small" style="font-weight:500">${A.w}-${A.l}${S.T[a0].rk?' · No. '+S.T[a0].rk:''}</div></div>`;hb=`${badge(b0,'bigbadge')}<div><a href="#team-${SEASON}-${esc(b0)}" style="color:inherit">${esc(tname(b0))}</a><div class="small" style="font-weight:500">${B.w}-${B.l}${S.T[b0].rk?' · No. '+S.T[b0].rk:''}</div></div>`}
+  else{const A=S.P[a0],B=S.P[b0];const ps=(p,x)=>p.sp?x/p.sp:0;
+    rows=[['Sets played',A.sp,B.sp,1,v=>v],['Kills / set',ps(A,A.k),ps(B,B.k),1,v=>v.toFixed(2)],['Hitting %',A.ta?(A.k-A.e)/A.ta:0,B.ta?(B.k-B.e)/B.ta:0,1,v=>hp(v*1000,0,1000)],['Attempts / set',ps(A,A.ta),ps(B,B.ta),1,v=>v.toFixed(2)],['Assists / set',ps(A,A.a),ps(B,B.a),1,v=>v.toFixed(2)],['Aces / set',ps(A,A.sa),ps(B,B.sa),1,v=>v.toFixed(2)],['Serve errors / set',ps(A,A.se),ps(B,B.se),-1,v=>v.toFixed(2)],['Blocks / set',ps(A,blk(A)),ps(B,blk(B)),1,v=>v.toFixed(2)],['Digs / set',ps(A,A.d),ps(B,B.d),1,v=>v.toFixed(2)],['Points / set',ps(A,A.pts),ps(B,B.pts),1,v=>v.toFixed(2)]];
+    ca=tcol(A.t);cb=tcol(B.t);ha=`${badge(A.t,'bigbadge')}<div><a href="#player-${SEASON}-${A.i}" style="color:inherit">${esc(A.n)}</a><div class="small" style="font-weight:500">${esc(A.pos)} · ${esc(tname(A.t))}</div></div>`;hb=`${badge(B.t,'bigbadge')}<div><a href="#player-${SEASON}-${B.i}" style="color:inherit">${esc(B.n)}</a><div class="small" style="font-weight:500">${esc(B.pos)} · ${esc(tname(B.t))}</div></div>`}
+  if(!contrastOK(ca,cb))cb='#3a4552';
+  out.innerHTML=`<div class="cmphead"><div style="background:${esc(ca)};color:${ink(ca)}">${ha}</div><div style="background:${esc(cb)};color:${ink(cb)};flex-direction:row-reverse;text-align:right">${hb}</div></div>
+  <div class="card cmp">${rows.map(([l,x,y,dir,fm])=>{const mx=Math.max(Math.abs(x),Math.abs(y))||1;const bx=dir*x>dir*y,by=dir*y>dir*x;return`<div class="row"><span class="v ${bx?'best':''}">${fm(x)}</span><div class="bl"><div class="bar" style="width:${Math.max(2,Math.abs(x)/mx*100)}%;background:${esc(ca)};opacity:${bx?1:.45}"></div></div><span class="lab3">${l}</span><div><div class="bar" style="width:${Math.max(2,Math.abs(y)/mx*100)}%;background:${esc(cb)};opacity:${by?1:.45}"></div></div><span class="v r ${by?'best':''}">${fm(y)}</span></div>`}).join('')}</div>
+  ${mode==='t'?`<h2>Meetings this season</h2><div class="card" id="cmpm"></div>`:''}`;
+  if(mode==='t')table($('#cmpm'),matchCols(),S.matches.filter(m=>(m.h===a0&&m.a===b0)||(m.h===b0&&m.a===a0)).map(matchRow),{sort:0,dir:1,href:r=>`#match-${SEASON}-${r.m.id}`});
+}
 function viewCompare(arg){
   const [mode0,a0,b0]=(arg||'t~~').split('~');const mode=mode0==='p'?'p':'t';
   const teams=S.teams.filter(t=>t.d1).sort((x,y)=>x.n.localeCompare(y.n));
@@ -690,18 +741,7 @@ function viewCompare(arg){
   const out=$('#cmpout');
   const ok=mode==='t'?(S.T[a0]&&S.T[b0]):(S.P[a0]&&S.P[b0]);
   if(!ok){out.innerHTML=`<p class="muted" style="margin-top:14px">Choose ${mode==='t'?'two teams':'two players'} above to compare.</p>`;return}
-  let rows,ha,hb,ca,cb;
-  if(mode==='t'){const A=teamRow(S.T[a0]),B=teamRow(S.T[b0]);const ra=rates(a0),rb=rates(b0);const sa=S.T[a0].s,sb=S.T[b0].s;const sets=x=>(x.sw||0)+(x.sl||0)||1;
-    rows=[['Win %',A.wp,B.wp,1,v=>pctf(v)],['Hitting %',A.hit,B.hit,1,v=>hp(v*1000,0,1000)],['Opp hitting %',A.ohit,B.ohit,-1,v=>hp(v*1000,0,1000)],['Kills / set',A.ks,B.ks,1,v=>v.toFixed(2)],['Assists / set',sa.a/sets(sa),sb.a/sets(sb),1,v=>v.toFixed(2)],['Aces / set',A.as,B.as,1,v=>v.toFixed(2)],['Serve errors / set',sa.se/sets(sa),sb.se/sets(sb),-1,v=>v.toFixed(2)],['Blocks / set',A.bs,B.bs,1,v=>v.toFixed(2)],['Digs / set',A.ds,B.ds,1,v=>v.toFixed(2)],['Reception errors / set',(sa.re||0)/sets(sa),(sb.re||0)/sets(sb),-1,v=>v.toFixed(2)],['Points won',A.pp,B.pp,1,v=>pctf(v)],['Serving: points won',ra.S,rb.S,1,v=>pctf(v)],['Side-out %',ra.O,rb.O,1,v=>pctf(v)]];
-    ca=tcol(a0);cb=tcol(b0);ha=`${badge(a0,'bigbadge')}<div><a href="#team-${SEASON}-${esc(a0)}" style="color:inherit">${esc(tname(a0))}</a><div class="small" style="font-weight:500">${A.w}-${A.l}${S.T[a0].rk?' · No. '+S.T[a0].rk:''}</div></div>`;hb=`${badge(b0,'bigbadge')}<div><a href="#team-${SEASON}-${esc(b0)}" style="color:inherit">${esc(tname(b0))}</a><div class="small" style="font-weight:500">${B.w}-${B.l}${S.T[b0].rk?' · No. '+S.T[b0].rk:''}</div></div>`}
-  else{const A=S.P[a0],B=S.P[b0];const ps=(p,x)=>p.sp?x/p.sp:0;
-    rows=[['Sets played',A.sp,B.sp,1,v=>v],['Kills / set',ps(A,A.k),ps(B,B.k),1,v=>v.toFixed(2)],['Hitting %',A.ta?(A.k-A.e)/A.ta:0,B.ta?(B.k-B.e)/B.ta:0,1,v=>hp(v*1000,0,1000)],['Attempts / set',ps(A,A.ta),ps(B,B.ta),1,v=>v.toFixed(2)],['Assists / set',ps(A,A.a),ps(B,B.a),1,v=>v.toFixed(2)],['Aces / set',ps(A,A.sa),ps(B,B.sa),1,v=>v.toFixed(2)],['Serve errors / set',ps(A,A.se),ps(B,B.se),-1,v=>v.toFixed(2)],['Blocks / set',ps(A,blk(A)),ps(B,blk(B)),1,v=>v.toFixed(2)],['Digs / set',ps(A,A.d),ps(B,B.d),1,v=>v.toFixed(2)],['Points / set',ps(A,A.pts),ps(B,B.pts),1,v=>v.toFixed(2)]];
-    ca=tcol(A.t);cb=tcol(B.t);ha=`${badge(A.t,'bigbadge')}<div><a href="#player-${SEASON}-${A.i}" style="color:inherit">${esc(A.n)}</a><div class="small" style="font-weight:500">${esc(A.pos)} · ${esc(tname(A.t))}</div></div>`;hb=`${badge(B.t,'bigbadge')}<div><a href="#player-${SEASON}-${B.i}" style="color:inherit">${esc(B.n)}</a><div class="small" style="font-weight:500">${esc(B.pos)} · ${esc(tname(B.t))}</div></div>`}
-  if(!contrastOK(ca,cb))cb='#3a4552';
-  out.innerHTML=`<div class="cmphead"><div style="background:${esc(ca)};color:${ink(ca)}">${ha}</div><div style="background:${esc(cb)};color:${ink(cb)};flex-direction:row-reverse;text-align:right">${hb}</div></div>
-  <div class="card cmp">${rows.map(([l,x,y,dir,fm])=>{const mx=Math.max(Math.abs(x),Math.abs(y))||1;const bx=dir*x>dir*y,by=dir*y>dir*x;return`<div class="row"><span class="v ${bx?'best':''}">${fm(x)}</span><div class="bl"><div class="bar" style="width:${Math.max(2,Math.abs(x)/mx*100)}%;background:${esc(ca)};opacity:${bx?1:.45}"></div></div><span class="lab3">${l}</span><div><div class="bar" style="width:${Math.max(2,Math.abs(y)/mx*100)}%;background:${esc(cb)};opacity:${by?1:.45}"></div></div><span class="v r ${by?'best':''}">${fm(y)}</span></div>`}).join('')}</div>
-  ${mode==='t'?`<h2>Meetings this season</h2><div class="card" id="cmpm"></div>`:''}`;
-  if(mode==='t')table($('#cmpm'),matchCols(),S.matches.filter(m=>(m.h===a0&&m.a===b0)||(m.h===b0&&m.a===a0)).map(matchRow),{sort:0,dir:1,href:r=>`#match-${SEASON}-${r.m.id}`});
+  cmpBlock(out,mode,a0,b0);
 }
 
 function notFound(){$('#view').innerHTML='<h1>Not found</h1><p class="lede">That page isn\'t in this season. <a href="#top-'+SEASON+'">Back to the top 25</a>.</p>'}
@@ -717,15 +757,15 @@ $('#sr').onclick=()=>{$('#sr').style.display='none';$('#q').value=''};
 // ---------- router ----------
 $('#seasonSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=(location.hash.match(/^#(top|leaders|matches|bracket|compare)/)||[,'top'])[1];location.hash=`#${v}-${b.dataset.s}`};
 async function route(){
-  const h=location.hash.slice(1)||'top-2025';const m=h.match(/^(top|leaders|matches|bracket|compare|team|match|player)-(\d{4})(?:-(.+))?$/);
-  const v=m?m[1]:'top';const y=m?+m[2]:2025;
-  if(y!==2025&&y!==2026){location.hash='#top-2025';return}
+  const h=location.hash.slice(1)||'top-2026';const m=h.match(/^(top|leaders|matches|bracket|compare|preview|team|match|player)-(\d{4})(?:-(.+))?$/);
+  const v=m?m[1]:'top';const y=m?+m[2]:2026;
+  if(y!==2025&&y!==2026){location.hash='#top-2026';return}
   SEASON=y;document.onkeydown=null;
   document.querySelectorAll('#seasonSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.s===y));
   document.querySelectorAll('#nav a').forEach(a=>{a.href=`#${a.dataset.v}-${y}`;a.classList.toggle('on',a.dataset.v===v)});
   try{[S]=await Promise.all([season(y),loadLogos()])}catch(err){$('#view').innerHTML=`<h1>Couldn't load ${y}</h1><p class="lede">${esc(err.message)}</p>`;return}
   window.scrollTo(0,0);try{ticker()}catch(e){console.error(e)}
-  try{if(v==='top')viewTop();else if(v==='leaders')viewLeaders();else if(v==='matches')viewMatches(m[3]);else if(v==='bracket')viewBracket();else if(v==='compare')viewCompare(m[3]);else if(v==='team')viewTeam(m[3]);else if(v==='player')await viewPlayer(+m[3]);else if(v==='match'){const q=/^(\d+)(?:-s(\d+)-r(\d+))?$/.exec(m[3]||'')||[];await viewMatch(+q[1],+q[2]||0,+q[3]||0)}}
+  try{if(v==='top')viewTop();else if(v==='leaders')viewLeaders();else if(v==='matches')viewMatches(m[3]);else if(v==='bracket')await viewBracket();else if(v==='preview')await viewPreview(m[3]);else if(v==='compare')viewCompare(m[3]);else if(v==='team')viewTeam(m[3]);else if(v==='player')await viewPlayer(+m[3]);else if(v==='match'){const q=/^(\d+)(?:-s(\d+)-r(\d+))?$/.exec(m[3]||'')||[];await viewMatch(+q[1],+q[2]||0,+q[3]||0)}}
   catch(err){console.error(err);$('#view').innerHTML=`<h1>Something went wrong</h1><p class="lede">${esc(err.message)}</p>`}
 }
 addEventListener('hashchange',route);route();

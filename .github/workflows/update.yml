@@ -69,8 +69,11 @@ jobs:
         if: steps.gate.outputs.run == '1' && steps.fetch.outputs.new_games != '0'
         run: |
           python3 scripts/parse.py raw build "$SEASON"
+          # keep the bundled roster photos (public/data/$SEASON/ph)
+          if [ -d "public/data/$SEASON/ph" ]; then mv "public/data/$SEASON/ph" "build/ph_keep"; fi
           rm -rf "public/data/$SEASON"
           cp -r "build/$SEASON" "public/data/$SEASON"
+          if [ -d "build/ph_keep" ]; then mv "build/ph_keep" "public/data/$SEASON/ph"; fi
 
       - name: Commit and push if anything changed
         if: steps.gate.outputs.run == '1' && steps.fetch.outputs.new_games != '0'
