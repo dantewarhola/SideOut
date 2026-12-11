@@ -6,7 +6,8 @@ name: Hourly data update
 
 on:
   schedule:
-    - cron: "17 * * * *"   # every hour at :17 (UTC)
+    - cron: "7,37 * * * *"   # every 30 minutes (UTC). GitHub can start scheduled runs late or skip one when busy,
+                             # so running twice an hour keeps updates close to hourly.
   workflow_dispatch: {}     # lets you run it by hand from the Actions tab
 
 permissions:
@@ -65,8 +66,10 @@ jobs:
           path: raw/${{ env.SEASON }}
           key: raw-${{ env.SEASON }}-${{ github.run_id }}
 
+      # Always rebuild, even when no new games were fetched this run. If an earlier run fetched
+      # games but failed to push, the cache already has them and only a rebuild publishes them.
       - name: Rebuild dashboard data
-        if: steps.gate.outputs.run == '1' && steps.fetch.outputs.new_games != '0'
+        if: steps.gate.outputs.run == '1'
         run: |
           python3 scripts/parse.py raw build "$SEASON"
           # keep the bundled roster photos (public/data/$SEASON/ph)
@@ -76,7 +79,7 @@ jobs:
           if [ -d "build/ph_keep" ]; then mv "build/ph_keep" "public/data/$SEASON/ph"; fi
 
       - name: Commit and push if anything changed
-        if: steps.gate.outputs.run == '1' && steps.fetch.outputs.new_games != '0'
+        if: steps.gate.outputs.run == '1'
         run: |
           git config user.name "volleyball-data-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -84,6 +87,14 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to the published data"
           else
-            git commit -m "Data update: ${{ steps.fetch.outputs.new_games }} new match(es) $(date -u +'%Y-%m-%d %H:%M UTC')"
-            git push
+            git commit -m "Data update $(date -u +'%Y-%m-%d %H:%M UTC')"
+            # If someone else pushed to main while this ran, replay the data commit on top and retry.
+            # On a conflict inside public/data the freshly built data wins.
+            for i in 1 2 3 4 5; do
+              if git push origin HEAD:main; then exit 0; fi
+              echo "Push rejected (attempt $i). Pulling the latest main and retrying."
+              sleep $((i * 5))
+              git pull --rebase -X theirs origin main || { git rebase --abort; exit 1; }
+            done
+            echo "Could not push after 5 attempts"; exit 1
           fi

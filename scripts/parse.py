@@ -973,8 +973,11 @@ def main():
                "players": plist}
         # gzip-compressed (about 4x smaller); the site unzips them in the browser
         def dump(obj, path):
-            with gzip.open(path, "wt", compresslevel=9) as f:
-                json.dump(obj, f, separators=(",", ":"))
+            # mtime=0 keeps the file byte-identical when the data hasn't changed
+            data = json.dumps(obj, separators=(",", ":")).encode()
+            with open(path, "wb") as raw:
+                with gzip.GzipFile(filename="", mode="wb", compresslevel=9, fileobj=raw, mtime=0) as f:
+                    f.write(data)
         dump(idx, os.path.join(odir, "index.json.gz"))
         dump({str(k): v for k, v in pg_out.items()}, os.path.join(odir, "pgames.json.gz"))
         for sh, dd in shards.items():
