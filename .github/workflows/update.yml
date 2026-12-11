@@ -1,0 +1,86 @@
+name: Hourly data update
+
+# Checks NCAA.com every hour for newly finished 2026 D1 women's volleyball matches,
+# adds their box scores and play-by-play, and commits the refreshed data.
+# Vercel redeploys automatically on every push to the main branch.
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # every hour at :17 (UTC)
+  workflow_dispatch: {}     # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-update
+  cancel-in-progress: false
+
+env:
+  SEASON: "2026"
+  SEASON_END: "20261222"    # stops checking after this date (YYYYMMDD, UTC)
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Skip after the season ends
+        id: gate
+        run: |
+          if [ "$(date -u +%Y%m%d)" -gt "$SEASON_END" ]; then echo "run=0" >> "$GITHUB_OUTPUT"; else echo "run=1" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == '1'
+
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.run == '1'
+        with:
+          python-version: "3.12"
+
+      - name: Restore raw game cache
+        if: steps.gate.outputs.run == '1'
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: raw/${{ env.SEASON }}
+          key: raw-${{ env.SEASON }}-${{ github.run_id }}
+          restore-keys: raw-${{ env.SEASON }}-
+
+      - name: Fetch new matches
+        if: steps.gate.outputs.run == '1'
+        id: fetch
+        run: |
+          if [ -f "raw/$SEASON/contests.json" ]; then
+            python3 scripts/scrape.py raw "$SEASON" --recent 4
+          else
+            echo "No cache yet: fetching the whole season (about 15 minutes)"
+            python3 scripts/scrape.py raw "$SEASON"
+          fi
+
+      - name: Save raw game cache
+        if: steps.gate.outputs.run == '1' && (steps.fetch.outputs.new_games != '0' || steps.cache.outputs.cache-matched-key == '')
+        uses: actions/cache/save@v4
+        with:
+          path: raw/${{ env.SEASON }}
+          key: raw-${{ env.SEASON }}-${{ github.run_id }}
+
+      - name: Rebuild dashboard data
+        if: steps.gate.outputs.run == '1' && steps.fetch.outputs.new_games != '0'
+        run: |
+          python3 scripts/parse.py raw build "$SEASON"
+          rm -rf "public/data/$SEASON"
+          cp -r "build/$SEASON" "public/data/$SEASON"
+
+      - name: Commit and push if anything changed
+        if: steps.gate.outputs.run == '1' && steps.fetch.outputs.new_games != '0'
+        run: |
+          git config user.name "volleyball-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data
+          if git diff --cached --quiet; then
+            echo "No changes to the published data"
+          else
+            git commit -m "Data update: ${{ steps.fetch.outputs.new_games }} new match(es) $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git push
+          fi
