@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sideout: D1 women's volleyball</title>
-<meta name="claude:search" content="An interactive explorer of NCAA Division I women's volleyball for the 2025 and 2026 seasons. Browse the top 25 and every team, sort player leaderboards, and open any match to replay it rally by rally on a drawn volleyball court with kills, blocks, aces, substitutions and a momentum chart. Like a stats site and a match replay viewer in one.">
+<meta name="claude:search" content="An interactive explorer of NCAA Division I women's volleyball for the 2022 through 2026 seasons. Browse the top 25 and every team, sort player leaderboards, and open any match to replay it rally by rally on a drawn volleyball court with kills, blocks, aces, substitutions and a momentum chart. Like a stats site and a match replay viewer in one.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,500;0,700;0,800;1,800;1,900&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -35,6 +35,7 @@ header{background:var(--chrome);color:#fff;display:flex;flex-wrap:wrap;align-ite
 header nav{display:flex;flex-wrap:wrap}
 header nav a{font:700 15px "Roboto Condensed";text-transform:uppercase;letter-spacing:.3px;color:#e6e9ec;padding:0 14px;min-height:52px;display:flex;align-items:center;border-bottom:3px solid transparent}
 header nav a:hover{background:var(--chrome2)}header nav a.on{border-bottom-color:var(--acc);color:#fff}
+.ysel{position:relative;align-self:center;margin:0 6px;display:inline-flex}.ysel select{appearance:none;-webkit-appearance:none;font:700 15px "Roboto Condensed";background:#fff;color:var(--chrome);border:0;border-radius:4px;padding:0 34px 0 14px;min-height:38px;cursor:pointer}.ysel::after{content:"";position:absolute;right:13px;top:50%;width:7px;height:7px;border-right:2px solid var(--chrome);border-bottom:2px solid var(--chrome);transform:translateY(-70%) rotate(45deg);pointer-events:none}.ysel select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .seg{display:inline-flex;align-self:center;background:#2a2e33;border-radius:4px;padding:3px;margin:0 6px}
 .seg button{font:700 14px "Roboto Condensed";background:none;border:0;color:#cfd5db;cursor:pointer;padding:7px 12px;border-radius:3px;min-height:36px}
 .seg button.on{background:#fff;color:var(--chrome)}
@@ -196,7 +197,7 @@ button.btn{cursor:pointer;font-weight:700}button.btn:focus-visible,select:focus-
 <header>
   <a class="brand" href="#top-2026"><svg width="30" height="30" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="#fff" stroke="#ff4f1f" stroke-width="2.2"/><path d="M13 1.5c4 5 4 18 0 23M2 11c6 2 16 1 22-4M3 18c7-3 15-2 20 1" fill="none" stroke="#15171a" stroke-width="1.7"/></svg><b>SIDE<span>OUT</span></b><small>D1 women's<br>volleyball</small></a>
   <nav id="nav"><a data-v="top">Rankings</a><a data-v="matches">Scores</a><a data-v="bracket">Bracket</a><a data-v="leaders">Stats</a><a data-v="compare">Compare</a></nav>
-  <div class="seg" id="seasonSeg"><button data-s="2025">2025</button><button data-s="2026">2026</button></div>
+  <label class="ysel" title="Season"><span class="vh">Season</span><select id="seasonSel" aria-label="Season"></select></label>
   <input id="q" type="search" placeholder="Search teams or players" autocomplete="off" aria-label="Search teams or players">
   <div id="sr"></div>
 </header>
@@ -210,20 +211,31 @@ const hp=(k,e,ta)=>ta?((k-e)/ta).toFixed(3).replace(/^0/,'').replace(/^-0/,'-'):
 const per=(x,s)=>s?(x/s).toFixed(2):'–';
 const pctf=x=>isFinite(x)?(x*100).toFixed(1)+'%':'–';
 const norm=s=>String(s||'').normalize('NFKD').replace(/[^\w]/g,'').toLowerCase();
-const CACHE={};let S=null,SEASON=2026;
+const SEASONS=[2026,2025,2024,2023,2022],CUR=2026;
+const CACHE={};let S=null,SEASON=CUR;
 const TYPES={K:['Kill','#1f8a5b'],B:['Block','#2f6fdb'],SA:['Ace','#e0a100'],AE:['Attack error','#c2413b'],SE:['Service error','#8a5cc2'],BS:['Bad set','#7a7a7a'],BHE:['Ball handling error','#7a7a7a'],BE:['Blocking error','#7a7a7a'],RE:['Reception error','#7a7a7a'],O:['Point','#7a7a7a']};
 
 async function getJSON(url,onProg){
   const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);
+  if(/\.gz(\.b64\.txt)?$/.test(url)){// season files ship gzip-compressed (optionally base64 text); unzip in the browser
+    if(!r.body||typeof DecompressionStream==='undefined')throw new Error('This browser is too old to open the season files. Please update it.');
+    const raw=r.body.getReader();let got=0;const parts=[];
+    for(;;){const{done,value}=await raw.read();if(done)break;parts.push(value);got+=value.length;if(onProg)onProg(got)}
+    let blob=new Blob(parts);
+    if(url.endsWith('.txt')){const t=atob((await blob.text()).trim());const u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);blob=new Blob([u])}
+    const head=new Uint8Array(await blob.slice(0,2).arrayBuffer());if(head[0]!==0x1f||head[1]!==0x8b)return JSON.parse(await blob.text());// host already unzipped it
+    return JSON.parse(await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  }
   if(!onProg||!r.body)return r.json();
   const rd=r.body.getReader();let got=0;const parts=[];
   for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onProg(got)}
   return JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
 }
+let PACKX=null;async function packExt(){if(PACKX)return PACKX;try{PACKX=(await (await fetch('data/pack.json')).json()).ext||'.json.gz'}catch(e){PACKX='.json.gz'}return PACKX}
 async function season(y,quiet){
   if(CACHE[y])return CACHE[y];
   const v=$('#view');
-  const d=await getJSON(`data/${y}/index.json`,quiet?null:n=>{v.innerHTML=`<div class="loading">Loading ${y} season… ${(n/1e6).toFixed(1)} MB</div>`});
+  const d=await getJSON(`data/${y}/index${await packExt()}`,quiet?null:n=>{v.innerHTML=`<div class="loading">Loading ${y} season… ${(n/1e6).toFixed(1)} MB</div>`});
   d.T={};d.teams.forEach(t=>d.T[t.id]=t);
   d.P=d.players.map((p,i)=>({i,t:p[0],n:p[1],no:p[2],pos:p[3],gp:p[4],sp:p[5],k:p[6],e:p[7],ta:p[8],a:p[9],sa:p[10],se:p[11],d:p[12],bs:p[13],ba:p[14],re:p[15],pts:p[16],sv:p[17],ra:p[18],be:p[19],bhe:p[20]}));
   d.PK={};d.P.forEach(p=>d.PK[p.t+'|'+norm(p.n)]=p.i);
@@ -231,9 +243,9 @@ async function season(y,quiet){
   d.top=d.teams.filter(t=>t.rk&&t.rk<=25).sort((a,b)=>a.rk-b.rk);
   CACHE[y]=d;return d;
 }
-async function shard(y,id){const k=`m${y}-${id%60}`;if(!CACHE[k])CACHE[k]=await getJSON(`data/${y}/m/${id%60}.json`);return CACHE[k][id]}
+async function shard(y,id){const k=`m${y}-${id%60}`;if(!CACHE[k])CACHE[k]=await getJSON(`data/${y}/m/${id%60}${await packExt()}`);return CACHE[k][id]}
 async function photo(y,i){const k=`ph${y}-${i%40}`;try{if(!CACHE[k])CACHE[k]=await getJSON(`data/${y}/ph/${i%40}.json`);return CACHE[k][i]||null}catch(e){return null}}
-async function pgames(y){const k='pg'+y;if(!CACHE[k])CACHE[k]=await getJSON(`data/${y}/pgames.json`);return CACHE[k]}
+async function pgames(y){const k='pg'+y;if(!CACHE[k])CACHE[k]=await getJSON(`data/${y}/pgames${await packExt()}`);return CACHE[k]}
 
 const tname=id=>S.T[id]?.n||id;
 const abbr=id=>{const n=String(tname(id)).replace(/[^A-Za-z0-9 &]/g,'').trim();const w=n.split(/\s+/).filter(x=>x&&x!=='&');if(w.length===1)return w[0].slice(0,3).toUpperCase();if(/^(St|State)$/i.test(w.at(-1)))return(w.slice(0,-1).map(x=>x[0]).join('')+'S').toUpperCase().slice(0,4);return w.map(x=>x[0]).join('').toUpperCase().slice(0,4)};
@@ -376,7 +388,7 @@ function viewMatches(arg){
 
 // ---------- Team ----------
 function viewTeam(id){
-  const t=S.T[id];if(!t)return notFound();
+  const t=S.T[id];if(!t)return noSeason('team',id,id);
   const r=teamRow(t);const ms=S.matches.filter(m=>m.h===id||m.a===id);
   const roster=S.P.filter(p=>p.t===id&&(p.sp||p.ta||p.d));
   $('#view').innerHTML=`<div class="teamband" style="background:linear-gradient(110deg,${esc(t.col)} 0%,${esc(t.col)} 45%,#15171a 100%);color:${ink(t.col)}">
@@ -407,6 +419,9 @@ function viewTeam(id){
 
 // ---------- Player ----------
 async function viewPlayer(i){
+  if(/^n~/.test(i||'')){const [,nm,tm]=i.split('~');const name=decodeURIComponent(nm||'');const q=findPlayer(S,name,tm);
+    if(q){history.replaceState(null,'',`#player-${SEASON}-${q.i}`);i=q.i}else return noSeason('player',name,tm)}
+  i=+i;
   const p=S.P[i];if(!p)return notFound();const t=S.T[p.t]||{};
   $('#view').innerHTML=`<div class="teamband" style="background:linear-gradient(110deg,${esc(t.col||'#333')} 0%,${esc(t.col||'#333')} 45%,#15171a 100%);color:${ink(t.col||'#333')}"><div class="row1"><div class="bigbadge" id="pphoto">${p.no!=null?'#'+esc(p.no):esc(p.pos)}</div><div><div class="sub">${badge(p.t,'badge sm')}<a href="#team-${SEASON}-${esc(p.t)}" style="color:inherit;text-decoration:underline">${esc(tname(p.t))}</a> · ${esc(p.pos||'Player')} · ${SEASON}</div><h1 style="color:inherit">${esc(p.n)}${p.no!=null?`<span class="jno">#${esc(p.no)}</span>`:''}</h1></div></div>
   <div class="stat"><div class="big">${hp(p.k,p.e,p.ta)}</div><span>hitting %</span><div class="bandbtns"><a class="favbtn" href="#compare-${SEASON}-p~${p.i}~">⇄ Compare</a></div></div></div>
@@ -646,12 +661,12 @@ async function viewMatch(id,s0,r0){
   wpS.onclick=e=>{if(!wpX)return;const r=wpS.getBoundingClientRect();const W=r.width;const n=WP.pts.length-1;const j=Math.round((e.clientX-r.left-44)/(W-56)*n);const k=Math.max(1,Math.min(n,j));const loc=WP.idx[k];if(loc){stop();if(loc[0]!==si)selSet(loc[0]);go(loc[1])}};
   function wpCur(){const c=$('#wpcur');if(!c||!wpX)return;const k=WP.at[si]+ri+1;const x=wpX(k);c.setAttribute('x1',x);c.setAttribute('x2',x);const v=WP.pts[k];const el=$('#rlab');if(el&&v!=null){const lead=v>=.5?m.h:m.a;el.textContent=`Rally ${ri+1} of ${sets[si].r.length} · ${tname(lead)} ${Math.round(Math.max(v,1-v)*100)}% to win`}}
   // head to head
-  (async()=>{const other=SEASON===2025?2026:2025;let O=null;try{O=await season(other,true)}catch(e){}
-    const rows=[];[[SEASON,S],[other,O]].forEach(([y,D2])=>{if(!D2)return;D2.matches.forEach(x=>{if(x.id!==m.id&&((x.h===m.h&&x.a===m.a)||(x.h===m.a&&x.a===m.h)))rows.push([y,x])})});
+  (async()=>{const others=SEASONS.filter(y=>y!==SEASON);const OS=await Promise.all(others.map(y=>season(y,true).catch(()=>null)));
+    const rows=[];[[SEASON,S],...others.map((y,k)=>[y,OS[k]])].forEach(([y,D2])=>{if(!D2)return;D2.matches.forEach(x=>{if(x.id!==m.id&&((x.h===m.h&&x.a===m.a)||(x.h===m.a&&x.a===m.h)))rows.push([y,x])})});
     rows.sort((a,b)=>(b[0]-a[0])||ymd(b[1].d).localeCompare(ymd(a[1].d)));
     const el=$('#h2h');if(!el)return;
     const wins={};[[SEASON,m],...rows].forEach(([y,x])=>{const w=x.hs>x.as?x.h:x.a;wins[w]=(wins[w]||0)+1});
-    el.innerHTML=`<div class="eyebrow" style="color:var(--mute)">Series, 2025–26</div><div class="h2hs"><div>${badge(m.a)}<span class="nm">${esc(tname(m.a))}</span><b>${wins[m.a]||0}</b></div><div class="r"><b>${wins[m.h]||0}</b><span class="nm">${esc(tname(m.h))}</span>${badge(m.h)}</div></div>`+(rows.length?`<ul>${rows.map(([y,x])=>{const w=x.hs>x.as?x.h:x.a;return`<li><a class="lnk" href="#match-${y}-${x.id}">${esc(fmtD(x.d))}, ${y}${x.rd?' · '+esc(x.rd):''}</a><span><b>${esc((S.T[w]||O?.T[w])?.n||w)}</b> ${Math.max(x.hs,x.as)}-${Math.min(x.hs,x.as)}</span></li>`}).join('')}</ul>`:'<p class="muted small">No other meetings in 2025 or 2026.</p>')})();
+    el.innerHTML=`<div class="eyebrow" style="color:var(--mute)">Series since ${Math.min(...SEASONS)}</div><div class="h2hs"><div>${badge(m.a)}<span class="nm">${esc(tname(m.a))}</span><b>${wins[m.a]||0}</b></div><div class="r"><b>${wins[m.h]||0}</b><span class="nm">${esc(tname(m.h))}</span>${badge(m.h)}</div></div>`+(rows.length?`<ul>${rows.map(([y,x])=>{const w=x.hs>x.as?x.h:x.a;return`<li><a class="lnk" href="#match-${y}-${x.id}">${esc(fmtD(x.d))}, ${y}${x.rd?' · '+esc(x.rd):''}</a><span><b>${esc((S.T[w]||O?.T[w])?.n||w)}</b> ${Math.max(x.hs,x.as)}-${Math.min(x.hs,x.as)}</span></li>`}).join('')}</ul>`:'<p class="muted small">No other meetings in 2025 or 2026.</p>')})();
   const mq=matchMedia('(max-width:700px)');mq.onchange=()=>{if(document.body.contains(court))drawCourt()};
   const ss=s0?Math.min(sets.length-1,s0-1):0;selSet(ss);if(r0)go(r0-1);
 }
@@ -744,6 +759,13 @@ function viewCompare(arg){
   cmpBlock(out,mode,a0,b0);
 }
 
+function noSeason(kind,name,team){
+  const here=SEASON;const label=kind==='team'?(S.T[team]?.n||team):name;
+  const tl=kind==='player'&&team&&S.T[team]?`, or open <a href="#team-${SEASON}-${esc(team)}">${esc(tname(team))}'s ${SEASON} page</a>`:'';
+  $('#view').innerHTML=`<div class="eyebrow">${SEASON} season</div><h1 id="nsh">No ${SEASON} stats for ${esc(label)}</h1><p class="lede">${kind==='player'?`${esc(label)} didn't record any Division I stats in ${SEASON}. They may not have been on a roster yet, redshirted, or played under a different name.`:`This team didn't play a Division I schedule in ${SEASON}.`} Pick another year from the season menu${tl}.</p><p><a class="favbtn" href="javascript:history.back()">← Back</a> &nbsp; <a href="#top-${SEASON}">${SEASON} top 25</a></p><div id="otheryrs"></div>`;
+  (async()=>{const ys=SEASONS.filter(y=>y!==here);const DS=await Promise.all(ys.map(y=>season(y,true).catch(()=>null)));if(SEASON!==here||!$('#otheryrs'))return;const links=[];
+    ys.forEach((y,k)=>{const D=DS[k];if(!D)return;if(kind==='player'){const q=findPlayer(D,name,team);if(q)links.push(`<a class="favbtn" href="#player-${y}-${q.i}">${y} · ${esc(D.T[q.t]?.n||q.t)}</a>`)}else if(D.T[team]){links.push(`<a class="favbtn" href="#team-${y}-${esc(team)}">${y}</a>`);if(label===team){const h=$('#nsh');if(h)h.textContent=`No ${here} stats for ${D.T[team].n}`}}});
+    if(links.length)$('#otheryrs').innerHTML=`<h2>Seasons with stats</h2><div style="display:flex;gap:8px;flex-wrap:wrap">${links.join('')}</div>`})()}
 function notFound(){$('#view').innerHTML='<h1>Not found</h1><p class="lede">That page isn\'t in this season. <a href="#top-'+SEASON+'">Back to the top 25</a>.</p>'}
 
 // ---------- search ----------
@@ -755,17 +777,28 @@ document.addEventListener('click',e=>{if(!e.target.closest('#sr,#q'))$('#sr').st
 $('#sr').onclick=()=>{$('#sr').style.display='none';$('#q').value=''};
 
 // ---------- router ----------
-$('#seasonSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=(location.hash.match(/^#(top|leaders|matches|bracket|compare)/)||[,'top'])[1];location.hash=`#${v}-${b.dataset.s}`};
+$('#seasonSel').innerHTML=SEASONS.map(y=>`<option value="${y}">${y}${y===CUR?' season':''}</option>`).join('');
+const pkey=n=>String(n||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z]/g,'');
+// find the same player in another season: same name and team first, then same name anywhere (transfers)
+function findPlayer(D,name,team){const k=pkey(name);const same=D.P.filter(q=>pkey(q.n)===k);if(!same.length)return null;const ot=same.find(q=>q.t===team);if(ot)return ot;const best=same.slice().sort((a,b)=>(b.sp||0)-(a.sp||0));return best[0]}
+$('#seasonSel').onchange=async e=>{const ny=+e.target.value;const h=location.hash.slice(1);const m=h.match(/^(top|leaders|matches|bracket|compare|preview|team|match|player)-(\d{4})(?:-(.+))?$/);
+  const v=m?m[1]:'top',arg=m?m[3]:null;
+  if(v==='player'&&/^n~/.test(arg||'')){location.hash=`#player-${ny}-${arg}`;return}
+  if(v==='player'&&S&&S.P[+arg]){const p=S.P[+arg];location.hash=`#player-${ny}-n~${encodeURIComponent(p.n)}~${p.t}`;return}
+  if(v==='team'&&arg){location.hash=`#team-${ny}-${arg}`;return}
+  if(v==='compare'&&arg){const [md,a,b]=arg.split('~');if(md==='p'&&S){let D=null;try{D=await season(ny)}catch(x){}const tr=i=>{const p=S.P[+i];if(!p||!D)return'';const q=findPlayer(D,p.n,p.t);return q?q.i:''};location.hash=`#compare-${ny}-p~${tr(a)}~${tr(b)}`}else location.hash=`#compare-${ny}-${arg}`;return}
+  if(v==='match'||v==='preview'){location.hash=`#matches-${ny}`;return}
+  location.hash=`#${v}-${ny}`};
 async function route(){
-  const h=location.hash.slice(1)||'top-2026';const m=h.match(/^(top|leaders|matches|bracket|compare|preview|team|match|player)-(\d{4})(?:-(.+))?$/);
-  const v=m?m[1]:'top';const y=m?+m[2]:2026;
-  if(y!==2025&&y!==2026){location.hash='#top-2026';return}
+  const h=location.hash.slice(1)||`top-${CUR}`;const m=h.match(/^(top|leaders|matches|bracket|compare|preview|team|match|player)-(\d{4})(?:-(.+))?$/);
+  const v=m?m[1]:'top';const y=m?+m[2]:CUR;
+  if(!SEASONS.includes(y)){location.hash=`#top-${CUR}`;return}
   SEASON=y;document.onkeydown=null;
-  document.querySelectorAll('#seasonSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.s===y));
+  $('#seasonSel').value=String(y);
   document.querySelectorAll('#nav a').forEach(a=>{a.href=`#${a.dataset.v}-${y}`;a.classList.toggle('on',a.dataset.v===v)});
   try{[S]=await Promise.all([season(y),loadLogos()])}catch(err){$('#view').innerHTML=`<h1>Couldn't load ${y}</h1><p class="lede">${esc(err.message)}</p>`;return}
   window.scrollTo(0,0);try{ticker()}catch(e){console.error(e)}
-  try{if(v==='top')viewTop();else if(v==='leaders')viewLeaders();else if(v==='matches')viewMatches(m[3]);else if(v==='bracket')await viewBracket();else if(v==='preview')await viewPreview(m[3]);else if(v==='compare')viewCompare(m[3]);else if(v==='team')viewTeam(m[3]);else if(v==='player')await viewPlayer(+m[3]);else if(v==='match'){const q=/^(\d+)(?:-s(\d+)-r(\d+))?$/.exec(m[3]||'')||[];await viewMatch(+q[1],+q[2]||0,+q[3]||0)}}
+  try{if(v==='top')viewTop();else if(v==='leaders')viewLeaders();else if(v==='matches')viewMatches(m[3]);else if(v==='bracket')await viewBracket();else if(v==='preview')await viewPreview(m[3]);else if(v==='compare')viewCompare(m[3]);else if(v==='team')viewTeam(m[3]);else if(v==='player')await viewPlayer(m[3]);else if(v==='match'){const q=/^(\d+)(?:-s(\d+)-r(\d+))?$/.exec(m[3]||'')||[];await viewMatch(+q[1],+q[2]||0,+q[3]||0)}}
   catch(err){console.error(err);$('#view').innerHTML=`<h1>Something went wrong</h1><p class="lede">${esc(err.message)}</p>`}
 }
 addEventListener('hashchange',route);route();

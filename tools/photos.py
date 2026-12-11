@@ -1,3 +1,4 @@
+import gzip
 import json,re,io,os,base64,unicodedata,urllib.request,urllib.parse,concurrent.futures as cf
 from PIL import Image
 R=json.load(open('/home/user/vb/photos/rosters.json'))
@@ -30,7 +31,7 @@ def proc(d):
     b=io.BytesIO();im.save(b,'WEBP',quality=72);return 'data:image/webp;base64,'+base64.b64encode(b.getvalue()).decode()
 stats={}
 for y in ('2025','2026'):
-    idx=json.load(open(f'/home/user/vb/out/{y}/index.json'))
+    idx=json.load(gzip.open(f'/home/user/vb/out/{y}/index.json.gz','rt'))
     jobs=[]
     for i,p in enumerate(idx['players']):
         t,n,no=p[0],p[1],p[2]

@@ -75,7 +75,9 @@ def q(meta, variables, tries=5):
 
 def season_dates(season):
     start = dt.date(season, 8, 10)
-    end = min(dt.date(season, 12, 24), dt.date.today())
+    # the 2020 season was mostly played in spring 2021 (COVID), title match in April
+    last = dt.date(2021, 4, 30) if season == 2020 else dt.date(season, 12, 24)
+    end = min(last, dt.date.today())
     d = start
     while d <= end:
         yield d

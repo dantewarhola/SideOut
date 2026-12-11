@@ -52,11 +52,32 @@ RX_POINT = re.compile(r"point|penalty|violation|error", re.I)
 
 
 def split_names(s):
-    return [x.strip() for x in re.split(r"[;,]| and ", s or "") if x.strip()]
+    s = s or ""
+    if ";" in s:  # older feeds: "Last, First; Last, First" (or "First, Last; ...")
+        return [x.strip(" ,") for x in re.split(r";| and ", s) if x.strip(" ,")]
+    parts = [x.strip() for x in re.split(r",| and ", s) if x.strip()]
+    if len(parts) == 2 and all(" " not in x for x in parts):
+        return [s.strip()]  # a single "Last, First" name
+    return parts
+
+
+def wkey(name):
+    """order-free key: 'Gray, Serena' == 'Serena Gray'."""
+    ws = [norm(w) for w in re.split(r"[\s,]+", fix(name or "")) if norm(w)]
+    return "W:" + "".join(sorted(ws))
+
+
+def tidy(name):
+    return " ".join(w[:1].upper() + w[1:] for w in (name or "").split())
 
 
 def classify(text):
     t = fix(text or "").strip()
+    # older feeds: "Kill by A (from B), block error by C." and "Attack error by A (from B)."
+    t = re.sub(r"\)\s*,.*$", ").", t)
+    t = re.sub(r",\s*(?:block(?:ing)? error|bad set|ball handling error|reception error)\b.*$", ".", t, flags=re.I)
+    if t.startswith("Attack error"):
+        t = re.sub(r"\s*\(from [^)]*\)", "", t)
     for code, rx in RX:
         m = rx.match(t)
         if m:
@@ -74,7 +95,7 @@ class Roster:
         for tb in (box or {}).get("teamBoxscore") or []:
             side = 0 if str(tb["teamId"]) == str(home_id) else 1
             for p in tb.get("playerStats") or []:
-                name = fix(f"{p.get('firstName','')} {p.get('lastName','')}".strip())
+                name = tidy(fix(f"{p.get('firstName','')} {p.get('lastName','')}".strip()))
                 if not name or name.lower() in ("team", "totals"):
                     continue
                 self.add(side, name, p)
@@ -99,6 +120,8 @@ class Roster:
         self.by.setdefault((None, norm(name)), i)
         last = norm(name.split()[-1]) if name.split() else ""
         self.by.setdefault((side, "L:" + last), i)
+        self.by.setdefault((side, wkey(name)), i)
+        self.by.setdefault((None, wkey(name)), i)
         return i
 
     def find(self, name, side=None, create=True):
@@ -107,7 +130,7 @@ class Roster:
         n = norm(name)
         if not n or n == "team":
             return None
-        for key in ((side, n), (None, n)):
+        for key in ((side, n), (None, n), (side, wkey(name)), (None, wkey(name))):
             if key in self.by:
                 return self.by[key]
         parts = fix(name).split()
@@ -212,6 +235,24 @@ def parse_set(periods_plays, roster, home_id, ls):
                     h += 1
                 else:
                     v += 1
+        if target and (h, v) != target and h >= target[0] and v >= target[1]:
+            # older feeds often repeat a play; drop back-to-back repeats (same side,
+            # same play, names in either format) until the set score matches
+            def pkey(e):
+                g = e[3] or ()
+                return (e[1], e[2], tuple(wkey(x) for x in g if x))
+            need = {0: h - target[0], 1: v - target[1]}
+            pts_i = [i for i, e in enumerate(seq) if e[0] == "pt"]
+            dups = [j for a, j in zip(pts_i, pts_i[1:]) if pkey(seq[a]) == pkey(seq[j]) and seq[j][2] != "O"]
+            dropi = set()
+            for j in dups:
+                sd = seq[j][1]
+                if need[sd] > 0:
+                    need[sd] -= 1
+                    dropi.add(j)
+            if not need[0] and not need[1]:
+                seq = [e for i, e in enumerate(seq) if i not in dropi]
+                h, v = target
         quality = "rebuilt" if target and (h, v) == target else "partial"
     # build rallies
     rallies = []
@@ -775,7 +816,11 @@ def main():
             hs = sum(1 for a, b in setsc if a > b)
             as_ = sum(1 for a, b in setsc if b > a)
             if not truth or not setsc:
-                hs, as_ = hc.get("score", hs), ac.get("score", as_)
+                hs = int(hc["score"]) if hc.get("score") is not None else hs
+                as_ = int(ac["score"]) if ac.get("score") is not None else as_
+            if hs == as_:  # no usable result (missing score and play-by-play)
+                print("NORES", cid, file=sys.stderr)
+                continue
             date = c.get("startDate") or ""
             try:
                 detail["ins"] = insight(detail, fix(home.get("nameShort")), fix(away.get("nameShort")), setsc)
@@ -807,7 +852,21 @@ def main():
                 if p[4] or p[7] or p[11] or p[8]:
                     pgames.append([key, mi] + p[4:20])
             shards[cid % NSHARD][str(cid)] = detail
-        # aggregate players
+        # aggregate players; drop PBP-only ghosts (no box line) and stray entries from
+        # feeds that list one team's players under both teams
+        gpk = collections.Counter(r[0] for r in pgames)
+        byname = collections.defaultdict(list)
+        for k in players:
+            byname[k.split("|", 1)[1]].append(k)
+        drop = set(k for k in players if not gpk[k])
+        for nm, ks in byname.items():
+            if len(ks) > 1:
+                mx = max(gpk[k] for k in ks)
+                drop.update(k for k in ks if gpk[k] <= 2 and mx >= 5)
+        if drop:
+            pgames = [r for r in pgames if r[0] not in drop]
+            for k in drop:
+                players.pop(k, None)
         keys = list(players)
         kidx = {k: i for i, k in enumerate(keys)}
         agg = collections.defaultdict(lambda: [0] * 16)
@@ -912,13 +971,14 @@ def main():
         idx = {"season": int(season), "poll": idx_poll, "teams": tlist, "matches": matches,
                "pf": ["team", "name", "no", "pos", "gp", "sp", "k", "e", "ta", "a", "sa", "se", "d", "bs", "ba", "re", "pts", "sv", "ra", "be", "bhe"],
                "players": plist}
-        with open(os.path.join(odir, "index.json"), "w") as f:
-            json.dump(idx, f, separators=(",", ":"))
-        with open(os.path.join(odir, "pgames.json"), "w") as f:
-            json.dump({str(k): v for k, v in pg_out.items()}, f, separators=(",", ":"))
+        # gzip-compressed (about 4x smaller); the site unzips them in the browser
+        def dump(obj, path):
+            with gzip.open(path, "wt", compresslevel=9) as f:
+                json.dump(obj, f, separators=(",", ":"))
+        dump(idx, os.path.join(odir, "index.json.gz"))
+        dump({str(k): v for k, v in pg_out.items()}, os.path.join(odir, "pgames.json.gz"))
         for sh, dd in shards.items():
-            with open(os.path.join(odir, "m", f"{sh}.json"), "w") as f:
-                json.dump(dd, f, separators=(",", ":"))
+            dump(dd, os.path.join(odir, "m", f"{sh}.json.gz"))
         print(season, dict(stats), "teams", len(teams), "players", len(plist))
 
 
